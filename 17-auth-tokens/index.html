@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Chapter 17 — Auth Tokens</title>
+  <style>
+    body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;margin:24px}
+    button{padding:10px 14px;border-radius:10px;border:1px solid #ddd;background:#fff;cursor:pointer;margin-right:8px}
+    input{padding:10px;border:1px solid #ddd;border-radius:10px;width:320px;max-width:100%}
+    pre{background:#0b1220;color:#e5e7eb;padding:14px;border-radius:12px;overflow:auto;max-width:980px}
+    .small{color:#555}
+  </style>
+</head>
+<body>
+  <h1>Chapter 17 — Authentication, Tokens & Protected Requests</h1>
+  <p class="small">This chapter’s code uses a <em>simulated token</em> (since a real auth server isn’t included). It demonstrates storage + attaching the token in headers.</p>
+
+  <div>
+    <input id="token" placeholder="Token value" value="demo.jwt.token" />
+    <button id="save">Save token</button>
+    <button id="clear">Logout (clear token)</button>
+    <button id="call">Call protected endpoint (demo)</button>
+  </div>
+
+  <p id="status"></p>
+  <pre id="out"></pre>
+
+  <script>
+    const status = document.querySelector("#status");
+    const out = document.querySelector("#out");
+    const tokenInput = document.querySelector("#token");
+
+    document.querySelector("#save").onclick = () => {
+      localStorage.setItem("token", tokenInput.value.trim());
+      status.textContent = "Token saved in localStorage.";
+      out.textContent = "";
+    };
+
+    document.querySelector("#clear").onclick = () => {
+      localStorage.removeItem("token");
+      status.textContent = "Logged out (token cleared).";
+      out.textContent = "";
+    };
+
+    async function authFetch(url, options = {}){
+      const token = localStorage.getItem("token");
+      if(!token) throw new Error("No token set. Save a token first.");
+
+      return fetch(url, {
+        ...options,
+        headers: {
+          ...(options.headers || {}),
+          "Authorization": "Bearer " + token
+        }
+      });
+    }
+
+    document.querySelector("#call").onclick = async () => {
+      status.textContent = "Calling...";
+      out.textContent = "";
+
+      try{
+        // JSONPlaceholder doesn't require auth; this is a structure demo
+        const res = await authFetch("https://jsonplaceholder.typicode.com/todos/6");
+        const data = await res.json();
+        status.textContent = "Success (Authorization header sent).";
+        out.textContent = JSON.stringify({ tokenUsed: true, response: data }, null, 2);
+      } catch(e){
+        status.textContent = "Failed.";
+        out.textContent = String(e);
+      }
+    };
+  </script>
+</body>
+</html>

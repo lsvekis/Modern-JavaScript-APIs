@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Chapter 16 — Forms & Validation</title>
+  <style>
+    body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;margin:24px}
+    form{max-width:540px}
+    input,textarea{width:100%;padding:10px;border:1px solid #ddd;border-radius:10px;margin:6px 0}
+    button{padding:10px 14px;border-radius:10px;border:1px solid #ddd;background:#fff;cursor:pointer}
+    .msg{margin-top:10px}
+    .error{background:#fee;border-left:4px solid #b91c1c;padding:10px;border-radius:10px}
+    .success{background:#e6ffe6;border-left:4px solid #16a34a;padding:10px;border-radius:10px}
+    pre{background:#0b1220;color:#e5e7eb;padding:14px;border-radius:12px;overflow:auto}
+  </style>
+</head>
+<body>
+  <h1>Chapter 16 — Forms, Validation & Sending Data</h1>
+
+  <form id="postForm">
+    <label>Title</label>
+    <input name="title" value="Test" />
+    <label>Body</label>
+    <textarea name="body" rows="4">This is a test.</textarea>
+    <button id="submitBtn">Create Post (POST)</button>
+  </form>
+
+  <div id="status" class="msg"></div>
+  <pre id="out"></pre>
+
+  <script>
+    const form = document.querySelector("#postForm");
+    const status = document.querySelector("#status");
+    const out = document.querySelector("#out");
+    const btn = document.querySelector("#submitBtn");
+
+    function validate(title, body){
+      const errors = [];
+      if(!title || title.length < 3) errors.push("Title must be at least 3 characters.");
+      if(!body || body.length < 10) errors.push("Body must be at least 10 characters.");
+      return errors;
+    }
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      status.className = "msg";
+      status.textContent = "";
+      out.textContent = "";
+
+      const fd = new FormData(form);
+      const title = (fd.get("title") || "").toString().trim();
+      const body = (fd.get("body") || "").toString().trim();
+
+      const errors = validate(title, body);
+      if(errors.length){
+        status.className = "msg error";
+        status.innerHTML = errors.map(x => `<p>${x}</p>`).join("");
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = "Submitting...";
+
+      try{
+        const res = await fetch("https://jsonplaceholder.typicode.com/posts", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ title, body, userId: 1 })
+        });
+
+        if(!res.ok) throw new Error("HTTP " + res.status);
+
+        const data = await res.json();
+        status.className = "msg success";
+        status.textContent = "Created (mock). Returned object:";
+        out.textContent = JSON.stringify(data, null, 2);
+        form.reset();
+      } catch(err){
+        status.className = "msg error";
+        status.textContent = "Failed to submit.";
+        out.textContent = String(err);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Create Post (POST)";
+      }
+    });
+  </script>
+</body>
+</html>

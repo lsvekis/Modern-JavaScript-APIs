@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Chapter 11 — Auth & API Keys</title>
+  <style>
+    body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;margin:24px}
+    .card{border:1px solid #e5e7eb;border-radius:12px;padding:16px;max-width:920px}
+    input{padding:10px;border:1px solid #ddd;border-radius:10px;width:360px;max-width:100%}
+    button{padding:10px 14px;border-radius:10px;border:1px solid #ddd;background:#fff;cursor:pointer}
+    pre{background:#0b1220;color:#e5e7eb;padding:14px;border-radius:12px;overflow:auto}
+  </style>
+</head>
+<body>
+  <h1>Chapter 11 — Authentication & API Keys</h1>
+  <div class="card">
+    <p>This demo shows how to attach a token (or API key) in an <code>Authorization</code> header.</p>
+    <p><strong>Note:</strong> This uses a public endpoint (JSONPlaceholder) which does not require auth; this is for learning request structure.</p>
+
+    <label>Token (demo):</label><br>
+    <input id="token" value="demo-token-123" />
+    <button id="run">Run request with Authorization header</button>
+
+    <p id="status"></p>
+    <pre id="out"></pre>
+  </div>
+
+  <script>
+    const run = document.querySelector("#run");
+    const status = document.querySelector("#status");
+    const out = document.querySelector("#out");
+
+    run.onclick = async () => {
+      status.textContent = "Loading...";
+      out.textContent = "";
+
+      const token = document.querySelector("#token").value.trim();
+
+      try{
+        const res = await fetch("https://jsonplaceholder.typicode.com/todos/2", {
+          headers: {
+            "Authorization": "Bearer " + token
+          }
+        });
+        if(!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+        status.textContent = "Request complete (auth header sent).";
+        out.textContent = JSON.stringify({ sentAuthorizationHeader: true, response: data }, null, 2);
+      } catch(e){
+        status.textContent = "Request failed.";
+        out.textContent = String(e);
+      }
+    };
+  </script>
+</body>
+</html>

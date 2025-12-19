@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Chapter 18 — RBAC</title>
+  <style>
+    body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;margin:24px}
+    button{padding:10px 14px;border-radius:10px;border:1px solid #ddd;background:#fff;cursor:pointer;margin-right:8px}
+    select{padding:10px;border:1px solid #ddd;border-radius:10px}
+    .panel{border:1px solid #e5e7eb;border-radius:12px;padding:12px;margin-top:14px;max-width:760px}
+    .muted{color:#64748b}
+  </style>
+</head>
+<body>
+  <h1>Chapter 18 — Role-Based Access & Permissions</h1>
+  <p class="muted">This demo simulates a logged-in user role and shows/hides UI accordingly.</p>
+
+  <label>Choose role: </label>
+  <select id="role">
+    <option value="viewer">viewer</option>
+    <option value="editor">editor</option>
+    <option value="admin">admin</option>
+  </select>
+  <button id="apply">Apply Role</button>
+
+  <div class="panel">
+    <h3>Common Actions</h3>
+    <button id="viewBtn">View</button>
+    <button id="editBtn">Edit</button>
+    <button id="deleteBtn">Delete</button>
+    <p id="note" class="muted"></p>
+  </div>
+
+  <script>
+    const roleSel = document.querySelector("#role");
+    const note = document.querySelector("#note");
+    const editBtn = document.querySelector("#editBtn");
+    const deleteBtn = document.querySelector("#deleteBtn");
+
+    const permissionsByRole = {
+      viewer: ["view"],
+      editor: ["view", "edit"],
+      admin: ["view", "edit", "delete"]
+    };
+
+    function applyRole(role){
+      const perms = permissionsByRole[role] || [];
+      editBtn.style.display = perms.includes("edit") ? "inline-block" : "none";
+      deleteBtn.style.display = perms.includes("delete") ? "inline-block" : "none";
+      note.textContent = `Role: ${role} | Permissions: ${perms.join(", ")}`;
+    }
+
+    document.querySelector("#apply").onclick = () => applyRole(roleSel.value);
+    applyRole(roleSel.value);
+  </script>
+</body>
+</html>

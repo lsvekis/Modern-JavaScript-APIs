@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Chapter 19 — API Projects</title>
+  <style>
+    body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;margin:24px;line-height:1.5}
+    button{padding:10px 14px;border-radius:10px;border:1px solid #ddd;background:#fff;cursor:pointer;margin-right:6px;margin-bottom:8px}
+    .card{border:1px solid #e5e7eb;border-radius:12px;padding:14px;max-width:980px}
+    input{padding:10px;border:1px solid #ddd;border-radius:10px;width:360px;max-width:100%}
+    .row{border-bottom:1px solid #f1f5f9;padding:8px 0}
+    pre{background:#0b1220;color:#e5e7eb;padding:14px;border-radius:12px;overflow:auto}
+    .muted{color:#64748b}
+  </style>
+</head>
+<body>
+  <h1>Chapter 19 — End-to-End Mini Projects</h1>
+  <p class="muted">These are frontend-only mini projects using public APIs (no backend required).</p>
+
+  <div>
+    <button data-tab="movies">Movie Search (TVMaze)</button>
+    <button data-tab="notes">Notes CRUD (localStorage)</button>
+  </div>
+
+  <div id="movies" class="card" style="display:block">
+    <h2>Project: Movie Search (TVMaze API)</h2>
+    <p class="muted">Searches shows via a public API and renders results.</p>
+    <input id="mq" placeholder="Search shows (e.g. batman)" />
+    <button id="mgo">Search</button>
+    <p id="mstatus"></p>
+    <div id="mresults"></div>
+  </div>
+
+  <div id="notes" class="card" style="display:none">
+    <h2>Project: Notes CRUD (localStorage)</h2>
+    <p class="muted">A simple CRUD app without a server. Mirrors API CRUD patterns.</p>
+    <input id="noteText" placeholder="Write a note..." />
+    <button id="add">Add</button>
+    <div id="nlist" style="margin-top:12px;"></div>
+  </div>
+
+  <script>
+    // Tabs
+    document.querySelectorAll("button[data-tab]").forEach(b => {
+      b.addEventListener("click", () => {
+        const tab = b.getAttribute("data-tab");
+        document.querySelectorAll(".card").forEach(c => c.style.display = "none");
+        document.getElementById(tab).style.display = "block";
+      });
+    });
+
+    // Movie Search (TVMaze)
+    const mq = document.querySelector("#mq");
+    const mgo = document.querySelector("#mgo");
+    const mstatus = document.querySelector("#mstatus");
+    const mresults = document.querySelector("#mresults");
+
+    mgo.addEventListener("click", async () => {
+      const q = mq.value.trim();
+      if(!q) return;
+      mstatus.textContent = "Loading...";
+      mresults.innerHTML = "";
+
+      try{
+        const res = await fetch(`https://api.tvmaze.com/search/shows?q=${encodeURIComponent(q)}`);
+        if(!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+
+        if(!data.length){
+          mstatus.textContent = "No results.";
+          return;
+        }
+
+        mstatus.textContent = `Found ${data.length} results.`;
+        mresults.innerHTML = data.slice(0, 10).map(r => {
+          const show = r.show;
+          const img = show.image?.medium ? `<img src="${show.image.medium}" alt="" style="width:70px;height:auto;border-radius:10px;margin-right:10px;">` : "";
+          return `<div class="row" style="display:flex;align-items:flex-start;">
+            ${img}
+            <div>
+              <strong>${show.name}</strong>
+              <div class="muted">Rating: ${show.rating?.average ?? "n/a"} | Status: ${show.status ?? "n/a"}</div>
+            </div>
+          </div>`;
+        }).join("");
+      } catch(e){
+        mstatus.textContent = "Error loading results.";
+        mresults.innerHTML = `<pre>${String(e)}</pre>`;
+      }
+    });
+
+    // Notes CRUD (localStorage)
+    const KEY = "msa_notes_v1";
+    const noteText = document.querySelector("#noteText");
+    const add = document.querySelector("#add");
+    const nlist = document.querySelector("#nlist");
+
+    function loadNotes(){
+      return JSON.parse(localStorage.getItem(KEY) || "[]");
+    }
+    function saveNotes(notes){
+      localStorage.setItem(KEY, JSON.stringify(notes));
+    }
+    function renderNotes(){
+      const notes = loadNotes();
+      if(!notes.length){
+        nlist.innerHTML = "<p class='muted'>No notes yet.</p>";
+        return;
+      }
+      nlist.innerHTML = notes.map(n => `
+        <div class="row">
+          <div style="display:flex;justify-content:space-between;gap:12px;align-items:center;">
+            <div>${n.text}</div>
+            <div>
+              <button data-edit="${n.id}">Edit</button>
+              <button data-del="${n.id}">Delete</button>
+            </div>
+          </div>
+        </div>
+      `).join("");
+
+      nlist.querySelectorAll("button[data-edit]").forEach(b => {
+        b.onclick = () => {
+          const id = b.getAttribute("data-edit");
+          const notes = loadNotes();
+          const idx = notes.findIndex(x => String(x.id) === String(id));
+          const next = prompt("Edit note:", notes[idx]?.text || "");
+          if(next == null) return;
+          notes[idx].text = next.trim();
+          saveNotes(notes);
+          renderNotes();
+        };
+      });
+
+      nlist.querySelectorAll("button[data-del]").forEach(b => {
+        b.onclick = () => {
+          const id = b.getAttribute("data-del");
+          const notes = loadNotes().filter(x => String(x.id) !== String(id));
+          saveNotes(notes);
+          renderNotes();
+        };
+      });
+    }
+
+    add.onclick = () => {
+      const text = noteText.value.trim();
+      if(!text) return;
+      const notes = loadNotes();
+      notes.unshift({ id: crypto.randomUUID(), text, createdAt: Date.now() });
+      saveNotes(notes);
+      noteText.value = "";
+      renderNotes();
+    };
+
+    renderNotes();
+  </script>
+</body>
+</html>
